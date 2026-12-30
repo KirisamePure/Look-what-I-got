@@ -1,0 +1,8 @@
+{
+	"required": true,
+	"package": "io.github.kirisamepure.lookwhatigot.test.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"ChatComponentAccessor"
+	]
+}

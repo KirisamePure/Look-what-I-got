@@ -1,14 +1,16 @@
 package io.github.kirisamepure.lookwhatigot.test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.kirisamepure.lookwhatigot.ShareCreativeStackPayload;
 import io.github.kirisamepure.lookwhatigot.ShareSlotPayload;
 import io.github.kirisamepure.lookwhatigot.client.mixin.AbstractContainerScreenAccessor;
+import io.github.kirisamepure.lookwhatigot.test.mixin.ChatComponentAccessor;
 import io.netty.buffer.Unpooled;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -18,6 +20,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.mixin.client.gametest.input.KeyboardAccessor;
+import net.minecraft.client.GuiMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -43,8 +46,8 @@ public class ShareItemTest implements FabricClientGameTest {
 
 	/** Item in the last chat message, or null if there was none since the last share. */
 	private final AtomicReference<ItemStack> received = new AtomicReference<>();
-	private Component receivedMessage;
 	private int messages;
+	private float rainbowPhase;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -54,7 +57,6 @@ public class ShareItemTest implements FabricClientGameTest {
 			// Commands such as /give also print items; only look at "player showed [item]".
 			if (stack != null && message.getString().matches("\\w+ showed \\[.*]")) {
 				received.set(stack);
-				receivedMessage = message;
 				messages++;
 			}
 		});
@@ -66,7 +68,7 @@ public class ShareItemTest implements FabricClientGameTest {
 				String text = stack.getHoverName().getString();
 
 				for (int i = 0; i < text.length(); i++) {
-					name.append(Component.literal(text.substring(i, i + 1)).withColor(Mth.hsvToRgb((float) i / text.length(), 1, 1)));
+					name.append(Component.literal(text.substring(i, i + 1)).withColor(Mth.hsvToRgb(Mth.frac((float) i / text.length() + rainbowPhase), 1, 1)));
 				}
 
 				lines.set(0, name);
@@ -93,15 +95,25 @@ public class ShareItemTest implements FabricClientGameTest {
 
 			server.runCommand("item replace entity @a hotbar.4 with blaze_rod");
 			shareFromInventory(context, 4);
-			Set<TextColor> colors = new HashSet<>();
-			receivedMessage.visit((style, text) -> {
-				if (style.getHoverEvent() instanceof HoverEvent.ShowItem && style.getColor() != null) {
-					colors.add(style.getColor());
-				}
+			List<TextColor> colors = nameColorsInChat(context);
+			check(new HashSet<>(colors).size() >= 8, "tooltip name colors are missing in chat: " + colors);
+			rainbowPhase = 0.5F;
+			context.waitTicks(3);
+			List<TextColor> laterColors = nameColorsInChat(context);
+			check(laterColors.size() == colors.size(), "name length changed");
 
-				return Optional.empty();
-			}, Style.EMPTY);
-			check(colors.size() >= 9, "tooltip name colors are missing in chat: " + colors);
+			for (int k = 0; k < colors.size(); k++) {
+				check(!laterColors.get(k).equals(colors.get(k)), "name color " + k + " does not animate");
+			}
+
+			// Wrapped onto several lines, every character must still get its own color.
+			context.runOnClient(client -> client.options.chatWidth().set(0.0));
+			server.runCommand("item replace entity @a hotbar.4 with blaze_rod[item_name=\"abcdefgh ijklmnop qrstuvwx yz012345 67890\"]");
+			shareFromInventory(context, 4);
+			int wrappedColors = new HashSet<>(nameColorsInChat(context)).size();
+			check(wrappedColors == 37, "expected 37 colors in the wrapped name but got " + wrappedColors);
+			hoverInChat(context, "rainbow-wrapped");
+			context.runOnClient(client -> client.options.chatWidth().set(1.0));
 			hoverInChat(context, "rainbow");
 
 			server.runCommand("gamemode creative @a");
@@ -186,6 +198,31 @@ public class ShareItemTest implements FabricClientGameTest {
 			check(ItemStack.matches(stack, findItem(ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf))), "chat message changed the item");
 			check(!buf.isReadable(), "unread data left");
 			buf.release();
+		});
+	}
+
+	/** Colors of the characters of the newest item name as the chat currently draws them, without brackets. */
+	private static List<TextColor> nameColorsInChat(ClientGameTestContext context) {
+		return context.computeOnClient(client -> {
+			List<GuiMessage.Line> lines = ((ChatComponentAccessor) client.gui.getChat()).getTrimmedMessages();
+			List<TextColor> colors = new ArrayList<>();
+			int end = 1;
+
+			while (end < lines.size() && !lines.get(end).endOfEntry()) {
+				end++;
+			}
+
+			for (int i = end - 1; i >= 0; i--) {
+				lines.get(i).content().accept((index, style, codePoint) -> {
+					if (style.getHoverEvent() instanceof HoverEvent.ShowItem && Character.isLetterOrDigit(codePoint)) {
+						colors.add(style.getColor());
+					}
+
+					return true;
+				});
+			}
+
+			return colors;
 		});
 	}
 
