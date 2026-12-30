@@ -8,6 +8,7 @@ import io.github.kirisamepure.lookwhatigot.client.mixin.AbstractContainerScreenA
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
@@ -31,6 +32,7 @@ public class LookWhatIGotClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> SharedItemNames.applyTooltipName(message));
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof AbstractContainerScreen<?> containerScreen) {
 				shareKeyHeld = false;

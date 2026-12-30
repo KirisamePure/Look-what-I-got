@@ -1,6 +1,7 @@
 {
 	"key.category.look_what_i_got.main": "Look What I Got",
 	"key.look_what_i_got.share": "展示物品到聊天栏（Ctrl +）",
+	"look_what_i_got.message.shared": "%s 展示了 %s",
 	"look_what_i_got.message.too_large": "该物品的数据过大，无法展示到聊天栏",
 	"look_what_i_got.message.not_on_server": "服务器未安装 Look What I Got，无法展示物品"
 }

@@ -54,7 +54,7 @@ final class ItemSharing {
 
 		// getDisplayName() attaches the complete stack as a hover event, so clients without the mod
 		// still get the vanilla tooltip.
-		Component message = Component.translatable("chat.type.text", player.getDisplayName(), stack.getDisplayName());
+		Component message = LookWhatIGot.sharedMessage(player.getDisplayName(), stack.getDisplayName());
 
 		if (canSend(message, server)) {
 			server.getPlayerList().broadcastSystemMessage(message, false);

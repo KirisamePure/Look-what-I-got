@@ -1,6 +1,7 @@
 {
 	"key.category.look_what_i_got.main": "Look What I Got",
 	"key.look_what_i_got.share": "Show Item in Chat (Ctrl +)",
+	"look_what_i_got.message.shared": "%s showed %s",
 	"look_what_i_got.message.too_large": "This item has too much data to show in chat",
 	"look_what_i_got.message.not_on_server": "This server does not have Look What I Got installed"
 }

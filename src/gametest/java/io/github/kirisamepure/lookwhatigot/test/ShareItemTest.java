@@ -1,6 +1,8 @@
 package io.github.kirisamepure.lookwhatigot.test;
 
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -13,6 +15,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.mixin.client.gametest.input.KeyboardAccessor;
 import net.minecraft.client.Minecraft;
@@ -26,8 +29,12 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class ShareItemTest implements FabricClientGameTest {
 	private static final String SWORD = "diamond_sword[custom_name={text:\"Test Blade\"},damage=400,"
@@ -36,6 +43,7 @@ public class ShareItemTest implements FabricClientGameTest {
 
 	/** Item in the last chat message, or null if there was none since the last share. */
 	private final AtomicReference<ItemStack> received = new AtomicReference<>();
+	private Component receivedMessage;
 	private int messages;
 
 	@Override
@@ -43,10 +51,25 @@ public class ShareItemTest implements FabricClientGameTest {
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			ItemStack stack = findItem(message);
 
-			// Commands such as /give also print items; only look at "<player> [item]".
-			if (stack != null && message.getString().startsWith("<")) {
+			// Commands such as /give also print items; only look at "player showed [item]".
+			if (stack != null && message.getString().matches("\\w+ showed \\[.*]")) {
 				received.set(stack);
+				receivedMessage = message;
 				messages++;
+			}
+		});
+
+		// Like mods that color names only while building the tooltip on the client.
+		ItemTooltipCallback.EVENT.register((stack, tooltipContext, type, lines) -> {
+			if (stack.is(Items.BLAZE_ROD)) {
+				MutableComponent name = Component.empty();
+				String text = stack.getHoverName().getString();
+
+				for (int i = 0; i < text.length(); i++) {
+					name.append(Component.literal(text.substring(i, i + 1)).withColor(Mth.hsvToRgb((float) i / text.length(), 1, 1)));
+				}
+
+				lines.set(0, name);
 			}
 		});
 
@@ -67,6 +90,19 @@ public class ShareItemTest implements FabricClientGameTest {
 				checkCodecs(context, shared);
 				hoverInChat(context, "slot-" + slot);
 			}
+
+			server.runCommand("item replace entity @a hotbar.4 with blaze_rod");
+			shareFromInventory(context, 4);
+			Set<TextColor> colors = new HashSet<>();
+			receivedMessage.visit((style, text) -> {
+				if (style.getHoverEvent() instanceof HoverEvent.ShowItem && style.getColor() != null) {
+					colors.add(style.getColor());
+				}
+
+				return Optional.empty();
+			}, Style.EMPTY);
+			check(colors.size() >= 9, "tooltip name colors are missing in chat: " + colors);
+			hoverInChat(context, "rainbow");
 
 			server.runCommand("gamemode creative @a");
 			context.waitTicks(30);
