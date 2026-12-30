@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "look_what_i_got_test",
+	"version": "1.0.0",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"io.github.kirisamepure.lookwhatigot.test.ShareItemTest"
+		]
+	},
+	"depends": {
+		"look_what_i_got": "*"
+	}
+}

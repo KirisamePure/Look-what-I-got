@@ -1,0 +1,35 @@
+{
+	"schemaVersion": 1,
+	"id": "look_what_i_got",
+	"version": "${version}",
+	"name": "Look What I Got",
+	"description": "Press Ctrl+L on an item to show it in chat. Hover it there to see its full tooltip and icon.",
+	"authors": [
+		"KirisamePure"
+	],
+	"contact": {
+		"sources": "https://github.com/KirisamePure/Look-what-I-got"
+	},
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"io.github.kirisamepure.lookwhatigot.LookWhatIGot"
+		],
+		"client": [
+			"io.github.kirisamepure.lookwhatigot.client.LookWhatIGotClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "look_what_i_got.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.17.3",
+		"minecraft": "1.21.10",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

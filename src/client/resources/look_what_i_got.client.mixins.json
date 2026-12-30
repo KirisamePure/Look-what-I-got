@@ -1,0 +1,13 @@
+{
+	"required": true,
+	"package": "io.github.kirisamepure.lookwhatigot.client.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AbstractContainerScreenAccessor",
+		"ChatScreenMixin",
+		"GuiGraphicsAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
